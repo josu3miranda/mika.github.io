@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Para Ti</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: linear-gradient(135deg, #0a0a23 0%, #1a1a3a 25%, #2d1b69 50%, #1e3c72 75%, #2a5298 100%);
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(64, 128, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(147, 51, 234, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 40% 80%, rgba(59, 130, 246, 0.05) 0%, transparent 50%);
+            pointer-events: none;
+        }
+
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #background-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .content {
+            position: relative;
+            z-index: 3;
+            text-align: center;
+            color: #e8e8f0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+        }
+
+        h1 {
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            color: #60a5fa;
+            text-shadow: 0 0 20px rgba(96, 165, 250, 0.5), 0 0 40px rgba(96, 165, 250, 0.3);
+            opacity: 0;
+            animation: fadeIn 2s forwards;
+        }
+
+        p {
+            font-size: 1.2em;
+            line-height: 1.6;
+            max-width: 600px;
+            margin-bottom: 20px;
+            opacity: 0;
+            animation: fadeIn 2s forwards 1s;
+            color: #cbd5e1;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .message {
+            font-weight: bold;
+            font-size: 1.4em;
+            color: #a78bfa;
+            opacity: 0;
+            animation: fadeIn 2s forwards 2s, pulse 2s infinite 3s;
+            text-shadow: 0 0 15px rgba(167, 139, 250, 0.4);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .flower-container {
+            width: 500px;
+            height: 500px;
+            position: relative;
+            z-index: 2;
+            margin: 0 auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transform: scale(0);
+            transition: all 1.5s ease-out;
+            filter: drop-shadow(0 0 30px rgba(255, 255, 255, 0.2));
+        }
+
+        .flower-container.visible {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        #flower-svg {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: -10%;
+        }
+
+        path, line, polyline {
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            fill: none;
+        }
+
+        /* Botón inicial */
+        .start-button {
+            position: absolute;
+            z-index: 10;
+            padding: 15px 30px;
+            font-size: 1.2em;
+            background: linear-gradient(45deg, #1e40af, #3b82f6);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 
+                0 8px 32px rgba(0, 0, 0, 0.3),
+                0 0 20px rgba(59, 130, 246, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+            transform: translateY(0);
+            animation: float 2s infinite alternate;
+            backdrop-filter: blur(10px);
+        }
+
+        .start-button:hover {
+            background: linear-gradient(45deg, #1d4ed8, #2563eb);
+            transform: translateY(-3px);
+            box-shadow: 
+                0 12px 40px rgba(0, 0, 0, 0.4),
+                0 0 30px rgba(59, 130, 246, 0.6),
+                inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        }
+
+        .start-button:active {
+            transform: translateY(1px);
+            box-shadow: 
+                0 4px 16px rgba(0, 0, 0, 0.3),
+                0 0 15px rgba(59, 130, 246, 0.4);
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-6px); }
+        }
+
+        /* Animaciones de las partes de la flor */
+        .petal {
+            stroke: #1e293b;
+            stroke-width: 2;
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+            opacity: 0;
+            filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.3));
+        }
+
+        .flower-container.visible .petal {
+            animation: drawIn 2s forwards, glowEffect 4s infinite 2s;
+            opacity: 1;
+        }
+
+        .petal-fill {
+            fill: url(#petalGradient);
+            fill-opacity: 0;
+            filter: drop-shadow(0 0 15px rgba(255, 255, 255, 0.4));
+        }
+
+        .flower-container.visible .petal-fill {
+            animation: fillIn 2s forwards 1s;
+        }
+
+        .stamen {
+            stroke: #374151;
+            stroke-width: 1.5;
+            stroke-dasharray: 300;
+            stroke-dashoffset: 300;
+            opacity: 0;
+            filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.2));
+        }
+
+        .flower-container.visible .stamen {
+            animation: drawIn 1.5s forwards 1.5s;
+            opacity: 1;
+        }
+
+        .stamen-dot {
+            opacity: 0;
+            r: 3;
+            fill: #f1f5f9;
+            filter: drop-shadow(0 0 8px rgba(241, 245, 249, 0.8));
+        }
+
+        .flower-container.visible .stamen-dot {
+            animation: fadeIn 0.5s forwards 2.5s, twinkle 3s infinite 3s;
+        }
+
+        .stem {
+            stroke: url(#stemGradient);
+            stroke-width: 3;
+            stroke-dasharray: 500;
+            stroke-dashoffset: 500;
+            opacity: 0;
+            filter: drop-shadow(0 0 10px rgba(34, 197, 94, 0.3));
+        }
+
+        .flower-container.visible .stem {
+            animation: drawIn 2s forwards 0.5s;
+            opacity: 1;
+        }
+
+        .flower-center {
+            opacity: 0;
+            fill: url(#centerGradient);
+            stroke: #1e293b;
+            stroke-width: 2;
+            filter: drop-shadow(0 0 15px rgba(255, 255, 255, 0.5));
+        }
+
+        .flower-container.visible .flower-center {
+            animation: fadeIn 1s forwards 1.5s, shimmer 4s infinite 2s;
+        }
+
+        /* Animación para toda la flor */
+        @keyframes gentleSway {
+            0% { transform: rotate(0deg); }
+            25% { transform: rotate(1deg); }
+            75% { transform: rotate(-1deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        @keyframes gentleStamenSway {
+            0% { transform: rotate(0deg) scale(1); }
+            50% { transform: rotate(0.5deg) scale(1.01); }
+            100% { transform: rotate(0deg) scale(1); }
+        }
+
+        @keyframes drawIn {
+            to { stroke-dashoffset: 0; }
+        }
+
+        @keyframes fillIn {
+            to { fill-opacity: 0.9; }
+        }
+
+        @keyframes shimmer {
+            0% { 
+                filter: drop-shadow(0 0 15px rgba(255, 255, 255, 0.5)) brightness(100%); 
+            }
+            50% { 
+                filter: drop-shadow(0 0 25px rgba(255, 255, 255, 0.8)) brightness(130%); 
+            }
+            100% { 
+                filter: drop-shadow(0 0 15px rgba(255, 255, 255, 0.5)) brightness(100%); 
+            }
+        }
+
+        @keyframes twinkle {
+            0% { 
+                r: 2.5; 
+                opacity: 0.7; 
+                filter: drop-shadow(0 0 5px rgba(241, 245, 249, 0.6));
+            }
+            50% { 
+                r: 4; 
+                opacity: 1; 
+                filter: drop-shadow(0 0 12px rgba(241, 245, 249, 1));
+            }
+            100% { 
+                r: 2.5; 
+                opacity: 0.7; 
+                filter: drop-shadow(0 0 5px rgba(241, 245, 249, 0.6));
+            }
+        }
+
+        @keyframes glowEffect {
+            0% { 
+                filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.3)); 
+            }
+            50% { 
+                filter: drop-shadow(0 0 20px rgba(255, 255, 255, 0.6)); 
+            }
+            100% { 
+                filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.3)); 
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="start-button">Dale Click</button>
+
+    <div class="canvas-container">
+        <canvas id="background-canvas"></canvas>
+        
+        <div class="content">
+            <div class="flower-container">
+                <svg id="flower-svg" viewBox="0 0 500 600" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <!-- Gradiente para pétalos -->
+                        <radialGradient id="petalGradient" cx="50%" cy="50%" r="60%">
+                            <stop offset="0%" style="stop-color:#1e40af;stop-opacity:1" />
+                            <stop offset="50%" style="stop-color:#3730a3;stop-opacity:0.9" />
+                            <stop offset="100%" style="stop-color:#1e1b4b;stop-opacity:0.8" />
+                        </radialGradient>
+                        
+                        <!-- Gradiente para el tallo -->
+                        <linearGradient id="stemGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" style="stop-color:#065f46;stop-opacity:1" />
+                            <stop offset="50%" style="stop-color:#047857;stop-opacity:1" />
+                            <stop offset="100%" style="stop-color:#064e3b;stop-opacity:1" />
+                        </linearGradient>
+                        
+                        <!-- Gradiente para el centro -->
+                        <radialGradient id="centerGradient" cx="50%" cy="50%" r="50%">
+                            <stop offset="0%" style="stop-color:#fbbf24;stop-opacity:1" />
+                            <stop offset="70%" style="stop-color:#f59e0b;stop-opacity:0.9" />
+                            <stop offset="100%" style="stop-color:#d97706;stop-opacity:0.8" />
+                        </radialGradient>
+                    </defs>
+                    
+                    <!-- Toda la flor -->
+                    <g class="whole-flower">
+                        <!-- Tallo -->
+                        <path class="stem" d="M250,550 C248,450 250,350 250,250" stroke-linecap="round"></path>
+                        
+                        <!-- Flor principal -->
+                        <g class="flower-group" transform="translate(250, 250)">
+                            <!-- Pétalos -->
+                            <path class="petal" d="M0,0 C15,-50 20,-100 5,-120 C-10,-140 -25,-130 -20,-100 C-15,-70 -5,-30 0,0" stroke-width="2"></path>
+                            <path class="petal-fill" d="M0,0 C15,-50 20,-100 5,-120 C-10,-140 -25,-130 -20,-100 C-15,-70 -5,-30 0,0"></path>
+                            
+                            <path class="petal" d="M0,0 C30,-40 70,-65 70,-90 C70,-115 40,-120 25,-100 C10,-80 0,-30 0,0" stroke-width="2"></path>
+                            <path class="petal-fill" d="M0,0 C30,-40 70,-65 70,-90 C70,-115 40,-120 25,-100 C10,-80 0,-30 0,0"></path>
+                            
+                            <path class="petal" d="M0,0 C40,-20 95,-35 110,-45 C125,-55 115,-80 95,-75 C75,-70 30,-30 0,0" stroke-width="2"></path>
+                            <path class="petal-fill" d="M0,0 C40,-20 95,-35 110,-45 C125,-55 115,-80 95,-75 C75,-70 30,-30 0,0"></path>
+                            
+                            <path class="petal" d="M0,0 C45,0 105,0 120,-5 C135,-10 135,-35 110,-35 C85,-35 30,-15 0,0" stroke-width="2"></path>
+                            <path class="petal-fill" d="M0,0 C45,0 105,0 120,-5 C135,-10 135,-35 110,-35 C85,-35 30,-15 0,0"></path>
+                            
+                            <path class="petal" d="M0,0 C40,20 95,35 110,45 C125,55 115,80 95,75 C75,70 30,30 0,0" stroke-width="2"></path>
+                            <path class="petal-fill" d="M0,0 C40,20 95,35 110,45 C125,55 115,80 95,75 C75,70 30,30 0,0"></path>
+                            
+                            <path class="petal" d="M0,0 C30,40 70,65 70,90 C70,115 40,120 25,100 C10,80 0,30 0,0" stroke-width="2"></path>
+                            <path class="petal-fill" d="M0,0 C30,40 70,65 70,90 C70,115 40,120 25,100 C10,80 0,30 0,0"></path>
+                            
+                            <path class="petal" d="M0,0 C15,50 20,100 5,120 C-10,140 -25,130 -20,100 C-15,70 -5,30 0,0" stroke-width="2"></path>
+                            <path class="petal-fill" d="M0,0 C15,50 20,100 5,120 C-10,140 -25,130 -20,100 C-15,70 -5,30 0,0"></path>
+                            
+                            <path class="petal" d="M0,0 C-15,50 -20,100 -5,120 C10,140 25,130 20,100 C15,70 5,30 0,0" stroke-width="2"></path>
+                            <path class="petal-fill" d="M0,0 C-15,50 -20,100 -5,120 C10,140 25,130 20,100 C15,70 5,30 0,0"></path>
+                            
+                            <path class="petal" d="M0,0 C-30,40 -70,65 -70,90 C-70,115 -40,120 -25,100 C-10,80 0,30 0,0" stroke-width="2"></path>
+                            <path class="petal-fill" d="M0,0 C-30,40 -70,65 -70,90 C-70,115 -40,120 -25,100 C-10,80 0,30 0,0"></path>
+                            
+                            <path class="petal" d="M0,0 C-40,20 -95,35 -110,45 C-125,55 -115,80 -95,75 C-75,70 -30,30 0,0" stroke-width="2"></path>
+                            <path class="petal-fill" d="M0,0 C-40,20 -95,35 -110,45 C-125,55 -115,80 -95,75 C-75,70 -30,30 0,0"></path>
+                            
+                            <path class="petal" d="M0,0 C-45,0 -105,0 -120,-5 C-135,-10 -135,-35 -110,-35 C-85,-35 -30,-15 0,0" stroke-width="2"></path>
+                            <path class="petal-fill" d="M0,0 C-45,0 -105,0 -120,-5 C-135,-10 -135,-35 -110,-35 C-85,-35 -30,-15 0,0"></path>
+                            
+                            <path class="petal" d="M0,0 C-40,-20 -95,-35 -110,-45 C-125,-55 -115,-80 -95,-75 C-75,-70 -30,-30 0,0" stroke-width="2"></path>
+                            <path class="petal-fill" d="M0,0 C-40,-20 -95,-35 -110,-45 C-125,-55 -115,-80 -95,-75 C-75,-70 -30,-30 0,0"></path>
+                            
+                            <path class="petal" d="M0,0 C-30,-40 -70,-65 -70,-90 C-70,-115 -40,-120 -25,-100 C-10,-80 0,-30 0,0" stroke-width="2"></path>
+                            <path class="petal-fill" d="M0,0 C-30,-40 -70,-65 -70,-90 C-70,-115 -40,-120 -25,-100 C-10,-80 0,-30 0,0"></path>
+                            
+                            <path class="petal" d="M0,0 C-15,-50 -20,-100 -5,-120 C10,-140 25,-130 20,-100 C15,-70 5,-30 0,0" stroke-width="2"></path>
+                            <path class="petal-fill" d="M0,0 C-15,-50 -20,-100 -5,-120 C10,-140 25,-130 20,-100 C15,-70 5,-30 0,0"></path>
+                            
+                            <!-- Estambres -->
+                            <line class="stamen" x1="0" y1="0" x2="70" y2="-95" stroke-width="1.5"></line>
+                            <circle class="stamen-dot" cx="70" cy="-95"></circle>
+                            
+                            <line class="stamen" x1="0" y1="0" x2="90" y2="-75" stroke-width="1.5"></line>
+                            <circle class="stamen-dot" cx="90" cy="-75"></circle>
+                            
+                            <line class="stamen" x1="0" y1="0" x2="105" y2="-45" stroke-width="1.5"></line>
+                            <circle class="stamen-dot" cx="105" cy="-45"></circle>
+                            
+                            <line class="stamen" x1="0" y1="0" x2="110" y2="-15" stroke-width="1.5"></line>
+                            <circle class="stamen-dot" cx="110" cy="-15"></circle>
+                            
+                            <line class="stamen" x1="0" y1="0" x2="110" y2="15" stroke-width="1.5"></line>
+                            <circle class="stamen-dot" cx="110" cy="15"></circle>
+                            
+                            <line class="stamen" x1="0" y1="0" x2="105" y2="45" stroke-width="1.5"></line>
+                            <circle class="stamen-dot" cx="105" cy="45"></circle>
+                            
+                            <line class="stamen" x1="0" y1="0" x2="90" y2="75" stroke-width="1.5"></line>
+                            <circle class="stamen-dot" cx="90" cy="75"></circle>
+                            
+                            <line class="stamen" x1="0" y1="0" x2="70" y2="95" stroke-width="1.5"></line>
+                            <circle class="stamen-dot" cx="70" cy="95"></circle>
+                            
+                            <line class="stamen" x1="0" y1="0" x2="40" y2="105" stroke-width="1.5"></line>
+                            <circle class="stamen-dot" cx="40" cy="105"></circle>
+                            
+                            <line class="stamen" x1="0" y1="0" x2="0" y2="110" stroke-width="1.5"></line>
+                            <circle class="stamen-dot" cx="0" cy="110"></circle>
+                            
+                            <line class="stamen" x1="0" y1="0" x2="-40" y2="105" stroke-width="1.5"></line>
+                            <circle class="stamen-dot" cx="-40" cy="105"></circle>
+                            
+                            <line class="stamen" x1="0" y1="0" x2="-70" y2="95" stroke-width="1.5"></line>
+                            <circle class="stamen-dot" cx="-70" cy="95"></circle>
+                            
+                            <line class="stamen" x1="0" y1="0" x2="-90" y2="75" stroke-width="1.5"></line>
+                            <circle class="stamen-dot" cx="-90" cy="75"></circle>
+                            
+                            <line class="stamen" x1="0" y1="0" x2="-105" y2="45" stroke-width="1.5"></line>
+                            <circle class="stamen-dot" cx="-105" cy="45"></circle>
+                            
+                            <line class="stamen" x1="0" y1="0" x2="-110" y2="15" stroke-width="1.5"></line>
+                            <circle class="stamen-dot" cx="-110" cy="15"></circle>
+                            
+                            <line class="stamen" x1="0" y1="0" x2="-110" y2="-15" stroke-width="1.5"></line>
+                            <circle class="stamen-dot" cx="-110" cy="-15"></circle>
+                            
+                            <line class="stamen" x1="0" y1="0" x2="-105" y2="-45" stroke-width="1.5"></line>
+                            <circle class="stamen-dot" cx="-105" cy="-45"></circle>
+                            
+                            <line class="stamen" x1="0" y1="0" x2="-90" y2="-75" stroke-width="1.5"></line>
+                            <circle class="stamen-dot" cx="-90" cy="-75"></circle>
+                            
+                            <line class="stamen" x1="0" y1="0" x2="-70" y2="-95" stroke-width="1.5"></line>
+                            <circle class="stamen-dot" cx="-70" cy="-95"></circle>
+                            
+                            <line class="stamen" x1="0" y1="0" x2="-40" y2="-105" stroke-width="1.5"></line>
+                            <circle class="stamen-dot" cx="-40" cy="-105"></circle>
+                            
+                            <line class="stamen" x1="0" y1="0" x2="0" y2="-110" stroke-width="1.5"></line>
+                            <circle class="stamen-dot" cx="0" cy="-110"></circle>
+                            
+                            <line class="stamen" x1="0" y1="0" x2="40" y2="-105" stroke-width="1.5"></line>
+                            <circle class="stamen-dot" cx="40" cy="-105"></circle>
+                            
+                            <!-- Centro de la flor -->
+                            <circle class="flower-center" cx="0" cy="0" r="12"></circle>
+                        </g>
+                    </g>
+                </svg>
+            </div>
+            
+            <h1>Mikaela perdoname por favor</h1>
+            <p>Se que no soy un buen amigo, pero te quiero mucho, te aprecio demasiado y eres importante</p>
+            <p class="message">Se que no puedo reparar la herida pero puedo evitar crearla y mejorar.</p>
+        </div>
+    </div>
+
+    <audio id="background-music" preload="auto">
+        <source src="music.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const canvas = document.getElementById('background-canvas');
+            const ctx = canvas.getContext('2d');
+            const startButton = document.querySelector('.start-button');
+            const flowerContainer = document.querySelector('.flower-container');
+            const audioElement = document.getElementById('background-music');
+            const wholeFlower = document.querySelector('.whole-flower');
+            
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+            
+            const particles = [];
+            const particleCount = 200;
+            
+            function createParticles() {
+                for (let i = 0; i < particleCount; i++) {
+                    particles.push({
+                        x: Math.random() * canvas.width,
+                        y: Math.random() * canvas.height,
+                        radius: Math.random() * 2 + 0.5,
+                        color: [
+                            `rgba(96, 165, 250, ${Math.random() * 0.3 + 0.1})`,
+                            `rgba(167, 139, 250, ${Math.random() * 0.3 + 0.1})`,
+                            `rgba(255, 255, 255, ${Math.random() * 0.2 + 0.05})`,
+                            `rgba(59, 130, 246, ${Math.random() * 0.3 + 0.1})`
+                        ][Math.floor(Math.random() * 4)],
+                        speedX: Math.random() * 0.3 - 0.15,
+                        speedY: Math.random() * 0.3 - 0.15,
+                        opacity: Math.random() * 0.4 + 0.1,
+                        pulseSpeed: Math.random() * 0.02 + 0.01
+                    });
+                }
+            }
+            
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                // Dibujar gradiente de fondo dinámico
+                const gradient = ctx.createRadialGradient(
+                    canvas.width / 2, canvas.height / 2, 0,
+                    canvas.width / 2, canvas.height / 2, Math.max(canvas.width, canvas.height) / 2
+                );
+                
+                const time = Date.now() * 0.001;
+                const wave1 = Math.sin(time * 0.5) * 0.1;
+                const wave2 = Math.cos(time * 0.3) * 0.1;
+                
+                gradient.addColorStop(0, `rgba(30, 64, 175, ${0.1 + wave1})`);
+                gradient.addColorStop(0.5, `rgba(55, 48, 163, ${0.05 + wave2})`);
+                gradient.addColorStop(1, `rgba(30, 27, 75, ${0.15})`);
+                
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                // Actualizar y dibujar partículas con efectos mejorados
+                particles.forEach((particle, index) => {
+                    particle.x += particle.speedX;
+                    particle.y += particle.speedY;
+                    
+                    // Envolver alrededor de los bordes
+                    if (particle.x < 0) particle.x = canvas.width;
+                    if (particle.x > canvas.width) particle.x = 0;
+                    if (particle.y < 0) particle.y = canvas.height;
+                    if (particle.y > canvas.height) particle.y = 0;
+                    
+                    // Efectos de pulsación
+                    particle.opacity += Math.sin(time * 2 + index) * particle.pulseSpeed;
+                    if (particle.opacity < 0.05) particle.opacity = 0.05;
+                    if (particle.opacity > 0.6) particle.opacity = 0.6;
+                    
+                    // Dibujar partícula con glow
+                    ctx.save();
+                    ctx.globalAlpha = particle.opacity;
+                    ctx.beginPath();
+                    ctx.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+                    
+                    // Crear efecto de brillo
+                    const glowGradient = ctx.createRadialGradient(
+                        particle.x, particle.y, 0,
+                        particle.x, particle.y, particle.radius * 3
+                    );
+                    glowGradient.addColorStop(0, particle.color);
+                    glowGradient.addColorStop(1, 'rgba(0,0,0,0)');
+                    
+                    ctx.fillStyle = glowGradient;
+                    ctx.fill();
+                    ctx.restore();
+                });
+                
+                // Agregar ondas de energía sutiles
+                ctx.save();
+                ctx.globalAlpha = 0.1;
+                for (let i = 0; i < 3; i++) {
+                    const waveRadius = (time * 50 + i * 100) % (canvas.width / 2);
+                    const waveGradient = ctx.createRadialGradient(
+                        canvas.width / 2, canvas.height / 2, waveRadius - 20,
+                        canvas.width / 2, canvas.height / 2, waveRadius + 20
+                    );
+                    waveGradient.addColorStop(0, 'rgba(96, 165, 250, 0)');
+                    waveGradient.addColorStop(0.5, 'rgba(96, 165, 250, 0.3)');
+                    waveGradient.addColorStop(1, 'rgba(96, 165, 250, 0)');
+                    
+                    ctx.beginPath();
+                    ctx.arc(canvas.width / 2, canvas.height / 2, waveRadius, 0, Math.PI * 2);
+                    ctx.strokeStyle = waveGradient;
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                }
+                ctx.restore();
+                
+                requestAnimationFrame(animate);
+            }
+            
+            createParticles();
+            animate();
+            
+            function revealFlower() {
+                startButton.style.display = 'none';
+                flowerContainer.classList.add('visible');
+                
+                audioElement.volume = 0.7;
+                audioElement.play().catch(e => {
+                    console.log('El navegador no permitió reproducir el audio automáticamente.');
+                });
+                
+                setTimeout(() => {
+                    wholeFlower.style.animation = 'gentleSway 5s ease-in-out infinite';
+                    wholeFlower.style.transformOrigin = 'center 550px';
+                }, 3000);
+                
+                const petals = document.querySelectorAll('.petal-fill');
+                petals.forEach((petal, index) => {
+                    setTimeout(() => {
+                        const animationDuration = 5 + Math.random() * 3;
+                        petal.style.animation = `fillIn 2s forwards, pulse ${animationDuration}s infinite ${2 + index * 0.1}s`;
+                        petal.style.transformOrigin = 'center';
+                    }, 2000);
+                });
+                
+                const stamens = document.querySelectorAll('.stamen');
+                stamens.forEach((stamen, index) => {
+                    setTimeout(() => {
+                        const delay = 1.5 + index * 0.05;
+                        stamen.style.animation = `drawIn 1.5s ${delay}s forwards, gentleStamenSway 3s infinite ${delay + 1}s`;
+                        stamen.style.transformOrigin = '0 0';
+                    }, 1500);
+                });
+            }
+            
+            startButton.addEventListener('click', revealFlower);
+            
+            let mouseX = 0;
+            let mouseY = 0;
+            
+            document.addEventListener('mousemove', (e) => {
+                mouseX = e.clientX;
+                mouseY = e.clientY;
+                
+                if (Math.random() > 0.85) {
+                    particles.push({
+                        x: mouseX + (Math.random() - 0.5) * 20,
+                        y: mouseY + (Math.random() - 0.5) * 20,
+                        radius: Math.random() * 3 + 1,
+                        color: [
+                            `rgba(255, 255, 255, ${Math.random() * 0.4 + 0.3})`,
+                            `rgba(96, 165, 250, ${Math.random() * 0.4 + 0.3})`,
+                            `rgba(167, 139, 250, ${Math.random() * 0.4 + 0.3})`
+                        ][Math.floor(Math.random() * 3)],
+                        speedX: (Math.random() - 0.5) * 2,
+                        speedY: (Math.random() - 0.5) * 2,
+                        opacity: Math.random() * 0.6 + 0.4,
+                        life: 60,
+                        pulseSpeed: Math.random() * 0.03 + 0.02
+                    });
+                    
+                    if (particles.length > particleCount + 100) {
+                        particles.shift();
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
